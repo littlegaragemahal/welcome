@@ -61,6 +61,22 @@
   body.look-photo .card, body.look-photo .checklist { background: rgba(255,255,255,.88); }
   body.look-photo .checklist:not(.today) { background: rgba(255,255,255,.55); }
 
+  /* ---------- holiday theme: Dec 1 – Jan 1 (preview any day with ?holiday=1) ---------- */
+  .holiday-lights {
+    position: fixed; top: 0; left: 0; right: 0; height: calc(var(--u) * 4.2);
+    pointer-events: none; z-index: 5;
+  }
+  .holiday-lights svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .holiday-lights .bulb { animation: twinkle 4s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .flake {
+    position: absolute; top: -3vh; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 calc(var(--u) * .15) rgba(42,42,42,.35);
+    animation: fall linear infinite;
+  }
+  @keyframes fall { to { transform: translate3d(var(--drift), 106vh, 0); } }
+
   /* ---------- left column ---------- */
   .left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .eyebrow {
@@ -657,6 +673,53 @@ function buildSlides() {
     wrap.children[i].classList.add("on"); dots.children[i].classList.add("on");
   }, SLIDE_SECONDS * 1000);
 }
+
+/* ---------- holiday theme: Dec 1 – Jan 1 (preview any day with ?holiday=1) ---------- */
+function isHoliday() {
+  if (params.has("holiday")) return params.get("holiday") !== "0";
+  const d = now();
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() === 1);
+}
+function startHoliday() {
+  // String of lights across the top
+  const colors = ["#c0392b", "#EAA731", "#2e7d4f", "#f4efe6", "#3b6fb6"];
+  const n = 28, w = 1000, sag = 10;
+  let wire = "M0 6", bulbs = "";
+  for (let i = 0; i < n; i++) {
+    const x0 = (i / n) * w, x1 = ((i + 1) / n) * w, xm = (x0 + x1) / 2;
+    wire += ` Q${xm.toFixed(1)} ${6 + sag * 2} ${x1.toFixed(1)} 6`;
+    const y = 6 + sag, c = colors[i % colors.length];
+    bulbs += `<g class="bulb" style="animation-delay:${(-(i * 0.73) % 4).toFixed(2)}s">` +
+      `<rect x="${(xm - 2.2).toFixed(1)}" y="${y - 1}" width="4.4" height="4" rx="1" fill="#3a3a3a"/>` +
+      `<ellipse cx="${xm.toFixed(1)}" cy="${y + 9}" rx="4.6" ry="7" fill="${c}"/>` +
+      `<ellipse cx="${(xm - 1.6).toFixed(1)}" cy="${y + 6}" rx="1.4" ry="2.6" fill="#fff" opacity=".45"/></g>`;
+  }
+  const lights = document.createElement("div");
+  lights.className = "holiday-lights";
+  lights.innerHTML = `<svg viewBox="0 0 ${w} 42" preserveAspectRatio="none"><path d="${wire}" fill="none" stroke="#2f3a2f" stroke-width="1.6"/>${bulbs}</svg>`;
+  document.body.append(lights);
+
+  // Gentle snowfall
+  const snow = document.createElement("div");
+  snow.className = "snow";
+  for (let i = 0; i < 36; i++) {
+    const f = document.createElement("i");
+    f.className = "flake";
+    const size = 0.25 + Math.random() * 0.45;
+    const dur = 14 + Math.random() * 16;
+    f.style.cssText = `left:${(Math.random() * 100).toFixed(2)}vw;` +
+      `width:calc(var(--u) * ${size.toFixed(2)});height:calc(var(--u) * ${size.toFixed(2)});` +
+      `opacity:${(0.55 + Math.random() * 0.4).toFixed(2)};--drift:${(Math.random() * 8 - 4).toFixed(1)}vw;` +
+      `animation-duration:${dur.toFixed(1)}s;animation-delay:${(-Math.random() * dur).toFixed(1)}s`;
+    snow.append(f);
+  }
+  document.body.append(snow);
+
+  // Seasonal greeting in the top line
+  const eb = document.querySelector(".left .eyebrow");
+  if (eb && eb.lastChild && eb.lastChild.nodeType === 3) eb.lastChild.textContent = "Happy Holidays · Little Garage Mahal";
+}
+if (isHoliday()) startHoliday();
 
 /* ---------- start ---------- */
 drawQR($("guide-qr"), GUIDE_URL);
